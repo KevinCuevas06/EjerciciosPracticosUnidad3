@@ -1,0 +1,426 @@
+/*
+KEVIN EDUARDO CUEVAS CASTILLO
+GTID141
+EJERCICIOS PRACTICOS 
+GTID141
+SIMULADOR DE ARBOL
+*/
+
+package binarytreesimulator;
+
+import javax.swing.*;
+import java.awt.*;
+
+public class TreePanel extends JPanel {
+    private BinarySearchTree bst;
+    private static final int NODE_RADIUS = 25;
+    private static final int VERTICAL_GAP = 70;
+    private static final int HORIZONTAL_GAP = 50;
+
+    public TreePanel() {
+        setBackground(Color.WHITE);
+        bst = new BinarySearchTree();
+        setPreferredSize(new Dimension(800, 600));
+    }
+
+    public void setBST(BinarySearchTree bst) {
+        this.bst = bst;
+        repaint();
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        
+        TreeNode root = bst.getRoot();
+        if (root != null) {
+            int treeWidth = calculateTreeWidth(root);
+            int startX = getWidth() / 2;
+            int startY = 50;
+            
+            drawTree(g2d, root, startX, startY, treeWidth * HORIZONTAL_GAP / 2);
+        }
+        
+        // Dibujar título
+        g2d.setColor(Color.BLACK);
+        g2d.setFont(new Font("Arial", Font.BOLD, 16));
+        g2d.drawString("Árbol Binario de Búsqueda - Visualización", 20, 30);
+    }
+
+    private void drawTree(Graphics2D g, TreeNode node, int x, int y, int xOffset) {
+        if (node == null) return;
+
+        // Dibujar conexión con hijo izquierdo
+        if (node.left != null) {
+            g.setColor(Color.BLACK);
+            g.drawLine(x, y + NODE_RADIUS, x - xOffset, y + VERTICAL_GAP - NODE_RADIUS);
+            drawTree(g, node.left, x - xOffset, y + VERTICAL_GAP, xOffset / 2);
+        }
+
+        // Dibujar conexión con hijo derecho
+        if (node.right != null) {
+            g.setColor(Color.BLACK);
+            g.drawLine(x, y + NODE_RADIUS, x + xOffset, y + VERTICAL_GAP - NODE_RADIUS);
+            drawTree(g, node.right, x + xOffset, y + VERTICAL_GAP, xOffset / 2);
+        }
+
+        // Dibujar el nodo
+        if (node.highlighted) {
+            // Nodo resaltado (encontrado)
+            g.setColor(Color.RED);
+            g.fillOval(x - NODE_RADIUS, y - NODE_RADIUS, NODE_RADIUS * 2, NODE_RADIUS * 2);
+            g.setColor(Color.WHITE);
+            g.setStroke(new BasicStroke(2));
+            g.drawOval(x - NODE_RADIUS, y - NODE_RADIUS, NODE_RADIUS * 2, NODE_RADIUS * 2);
+        } else {
+            // Nodo normal
+            g.setColor(new Color(70, 130, 180)); // Azul acero
+            g.fillOval(x - NODE_RADIUS, y - NODE_RADIUS, NODE_RADIUS * 2, NODE_RADIUS * 2);
+            g.setColor(Color.WHITE);
+            g.setStroke(new BasicStroke(1));
+            g.drawOval(x - NODE_RADIUS, y - NODE_RADIUS, NODE_RADIUS * 2, NODE_RADIUS * 2);
+        }
+
+        // Dibujar el valor
+        g.setColor(node.highlighted ? Color.WHITE : Color.BLACK);
+        g.setFont(new Font("Arial", Font.BOLD, 14));
+        String text = String.valueOf(node.value);
+        FontMetrics fm = g.getFontMetrics();
+        int textWidth = fm.stringWidth(text);
+        int textHeight = fm.getHeight();
+        g.drawString(text, x - textWidth / 2, y + textHeight / 4);
+    }
+
+    private int calculateTreeWidth(TreeNode node) {
+        if (node == null) return 0;
+        return 1 + Math.max(calculateTreeWidth(node.left), calculateTreeWidth(node.right));
+    }
+}
+
+
+
+/*
+KEVIN EDUARDO CUEVAS CASTILLO
+GTID141
+EJERCICIOS PRACTICOS 
+GTID141
+SIMULADOR DE ARBOL
+*/
+
+package binarytreesimulator;
+
+import java.util.ArrayList;
+import java.util.List;
+
+public class BinarySearchTree {
+    private TreeNode root;
+    private List<Integer> traversalResult;
+    private TreeNode foundNode;
+    private StringBuilder operationLog;
+
+    public BinarySearchTree() {
+        root = null;
+        traversalResult = new ArrayList<>();
+        operationLog = new StringBuilder();
+    }
+
+    public void insert(int value) {
+        root = insertRec(root, value);
+        operationLog.append("Insertado: ").append(value).append("\n");
+    }
+
+    private TreeNode insertRec(TreeNode node, int value) {
+        if (node == null) {
+            return new TreeNode(value);
+        }
+
+        if (value < node.value) {
+            node.left = insertRec(node.left, value);
+        } else if (value > node.value) {
+            node.right = insertRec(node.right, value);
+        }
+        // Si es igual, no hacemos nada (sin duplicados)
+
+        return node;
+    }
+
+    public boolean search(int value) {
+        foundNode = null;
+        boolean found = searchRec(root, value);
+        
+        // Resetear highlight de todos los nodos
+        resetHighlight(root);
+        
+        // Resaltar el nodo encontrado
+        if (foundNode != null) {
+            foundNode.highlighted = true;
+        }
+        
+        operationLog.append("Búsqueda ").append(value).append(": ")
+                   .append(found ? "ENCONTRADO" : "NO ENCONTRADO").append("\n");
+        return found;
+    }
+
+    private boolean searchRec(TreeNode node, int value) {
+        if (node == null) {
+            return false;
+        }
+
+        if (value == node.value) {
+            foundNode = node;
+            return true;
+        }
+
+        if (value < node.value) {
+            return searchRec(node.left, value);
+        } else {
+            return searchRec(node.right, value);
+        }
+    }
+
+    public TreeNode getFoundNode() {
+        return foundNode;
+    }
+
+    public void delete(int value) {
+        root = deleteRec(root, value);
+        operationLog.append("Eliminado: ").append(value).append("\n");
+    }
+
+    private TreeNode deleteRec(TreeNode node, int value) {
+        if (node == null) {
+            return null;
+        }
+
+        if (value < node.value) {
+            node.left = deleteRec(node.left, value);
+        } else if (value > node.value) {
+            node.right = deleteRec(node.right, value);
+        } else {
+            // Caso 1: Nodo hoja o con un hijo
+            if (node.left == null) {
+                return node.right;
+            } else if (node.right == null) {
+                return node.left;
+            }
+
+            // Caso 2: Nodo con dos hijos
+            node.value = minValue(node.right);
+            node.right = deleteRec(node.right, node.value);
+        }
+
+        return node;
+    }
+
+    private int minValue(TreeNode node) {
+        int minValue = node.value;
+        while (node.left != null) {
+            minValue = node.left.value;
+            node = node.left;
+        }
+        return minValue;
+    }
+
+    public List<Integer> inorder() {
+        traversalResult.clear();
+        inorderRec(root);
+        operationLog.append("InOrden ejecutado\n");
+        return new ArrayList<>(traversalResult);
+    }
+
+    private void inorderRec(TreeNode node) {
+        if (node != null) {
+            inorderRec(node.left);
+            traversalResult.add(node.value);
+            inorderRec(node.right);
+        }
+    }
+
+    public List<Integer> preorder() {
+        traversalResult.clear();
+        preorderRec(root);
+        operationLog.append("PreOrden ejecutado\n");
+        return new ArrayList<>(traversalResult);
+    }
+
+    private void preorderRec(TreeNode node) {
+        if (node != null) {
+            traversalResult.add(node.value);
+            preorderRec(node.left);
+            preorderRec(node.right);
+        }
+    }
+
+    public List<Integer> postorder() {
+        traversalResult.clear();
+        postorderRec(root);
+        operationLog.append("PostOrden ejecutado\n");
+        return new ArrayList<>(traversalResult);
+    }
+
+    private void postorderRec(TreeNode node) {
+        if (node != null) {
+            postorderRec(node.left);
+            postorderRec(node.right);
+            traversalResult.add(node.value);
+        }
+    }
+
+    public TreeNode getRoot() {
+        return root;
+    }
+
+    public void clear() {
+        root = null;
+        operationLog.append("Árbol limpiado\n");
+    }
+
+    private void resetHighlight(TreeNode node) {
+        if (node != null) {
+            node.highlighted = false;
+            resetHighlight(node.left);
+            resetHighlight(node.right);
+        }
+    }
+
+    public String getLog() {
+        return operationLog.toString();
+    }
+
+    public void clearLog() {
+        operationLog.setLength(0);
+    }
+}
+
+
+
+/*
+KEVIN EDUARDO CUEVAS CASTILLO
+GTID141
+EJERCICIOS PRACTICOS 
+GTID141
+SIMULADOR DE ARBOL
+*/
+
+package binarytreesimulator;
+
+public class TreeNode {
+    public int value;
+    public TreeNode left;
+    public TreeNode right;
+    public boolean highlighted;
+
+    public TreeNode(int value) {
+        this.value = value;
+        this.left = null;
+        this.right = null;
+        this.highlighted = false;
+    }
+}
+
+
+
+
+/*
+KEVIN EDUARDO CUEVAS CASTILLO
+GTID141
+EJERCICIOS PRACTICOS 
+GTID141
+SIMULADOR DE ARBOL
+*/
+
+package binarytreesimulator;
+
+import javax.swing.*;
+import java.awt.*;
+
+public class TreePanel extends JPanel {
+    private BinarySearchTree bst;
+    private static final int NODE_RADIUS = 25;
+    private static final int VERTICAL_GAP = 70;
+    private static final int HORIZONTAL_GAP = 50;
+
+    public TreePanel() {
+        setBackground(Color.WHITE);
+        bst = new BinarySearchTree();
+        setPreferredSize(new Dimension(800, 600));
+    }
+
+    public void setBST(BinarySearchTree bst) {
+        this.bst = bst;
+        repaint();
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        super.paintComponent(g);
+        Graphics2D g2d = (Graphics2D) g;
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        
+        TreeNode root = bst.getRoot();
+        if (root != null) {
+            int treeWidth = calculateTreeWidth(root);
+            int startX = getWidth() / 2;
+            int startY = 50;
+            
+            drawTree(g2d, root, startX, startY, treeWidth * HORIZONTAL_GAP / 2);
+        }
+        
+        // Dibujar título
+        g2d.setColor(Color.BLACK);
+        g2d.setFont(new Font("Arial", Font.BOLD, 16));
+        g2d.drawString("Árbol Binario de Búsqueda - Visualización", 20, 30);
+    }
+
+    private void drawTree(Graphics2D g, TreeNode node, int x, int y, int xOffset) {
+        if (node == null) return;
+
+        // Dibujar conexión con hijo izquierdo
+        if (node.left != null) {
+            g.setColor(Color.BLACK);
+            g.drawLine(x, y + NODE_RADIUS, x - xOffset, y + VERTICAL_GAP - NODE_RADIUS);
+            drawTree(g, node.left, x - xOffset, y + VERTICAL_GAP, xOffset / 2);
+        }
+
+        // Dibujar conexión con hijo derecho
+        if (node.right != null) {
+            g.setColor(Color.BLACK);
+            g.drawLine(x, y + NODE_RADIUS, x + xOffset, y + VERTICAL_GAP - NODE_RADIUS);
+            drawTree(g, node.right, x + xOffset, y + VERTICAL_GAP, xOffset / 2);
+        }
+
+        // Dibujar el nodo
+        if (node.highlighted) {
+            // Nodo resaltado (encontrado)
+            g.setColor(Color.RED);
+            g.fillOval(x - NODE_RADIUS, y - NODE_RADIUS, NODE_RADIUS * 2, NODE_RADIUS * 2);
+            g.setColor(Color.WHITE);
+            g.setStroke(new BasicStroke(2));
+            g.drawOval(x - NODE_RADIUS, y - NODE_RADIUS, NODE_RADIUS * 2, NODE_RADIUS * 2);
+        } else {
+            // Nodo normal
+            g.setColor(new Color(70, 130, 180)); // Azul acero
+            g.fillOval(x - NODE_RADIUS, y - NODE_RADIUS, NODE_RADIUS * 2, NODE_RADIUS * 2);
+            g.setColor(Color.WHITE);
+            g.setStroke(new BasicStroke(1));
+            g.drawOval(x - NODE_RADIUS, y - NODE_RADIUS, NODE_RADIUS * 2, NODE_RADIUS * 2);
+        }
+
+        // Dibujar el valor
+        g.setColor(node.highlighted ? Color.WHITE : Color.BLACK);
+        g.setFont(new Font("Arial", Font.BOLD, 14));
+        String text = String.valueOf(node.value);
+        FontMetrics fm = g.getFontMetrics();
+        int textWidth = fm.stringWidth(text);
+        int textHeight = fm.getHeight();
+        g.drawString(text, x - textWidth / 2, y + textHeight / 4);
+    }
+
+    private int calculateTreeWidth(TreeNode node) {
+        if (node == null) return 0;
+        return 1 + Math.max(calculateTreeWidth(node.left), calculateTreeWidth(node.right));
+    }
+}
+
